@@ -33,7 +33,6 @@ class CmsBlockChange implements ObserverInterface
      * @param Observer $observer
      *
      * @return void
-     * @noinspection PhpUnusedParameterInspection
      */
     public function execute(Observer $observer): void
     {

@@ -224,17 +224,14 @@ class LlmsTxt
      */
     private function getCategorySections(array $categories, int $storeId): array
     {
-        $sections = [];
-
-        foreach ($categories as $category) {
-            $sections[] = $this->buildSubsection(
+        return array_map(
+            fn(Category $category): string => $this->buildSubsection(
                 $category->getName(),
                 $category->getUrl(),
                 $this->categoryPage->renderContent($category, $storeId)
-            );
-        }
-
-        return $sections;
+            ),
+            $categories
+        );
     }
 
     /**
@@ -246,17 +243,14 @@ class LlmsTxt
      */
     private function getProductSections(array $products): array
     {
-        $sections = [];
-
-        foreach ($products as $product) {
-            $sections[] = $this->buildSubsection(
+        return array_map(
+            fn(Product $product): string => $this->buildSubsection(
                 $product->getName(),
                 $product->getProductUrl(),
                 $this->productPage->renderContent($product)
-            );
-        }
-
-        return $sections;
+            ),
+            $products
+        );
     }
 
     /**

@@ -132,7 +132,7 @@ class CategoryPage
         }
 
         try {
-            $block = $this->blockRepository->getById($blockId);
+            $block = $this->blockRepository->getById((string)$blockId);
         } catch (LocalizedException) {
             return '';
         }
@@ -144,7 +144,14 @@ class CategoryPage
         }
 
         try {
-            return $this->filterProvider->getBlockFilter()->setStoreId($storeId)->filter($html);
+            $filter = $this->filterProvider->getBlockFilter();
+
+            // the filter of Magento_Cms renders the directives of the store
+            if (method_exists($filter, 'setStoreId')) {
+                $filter->setStoreId($storeId);
+            }
+
+            return $filter->filter($html);
         } catch (Exception) {
             // the content without processed directives
             return $html;
