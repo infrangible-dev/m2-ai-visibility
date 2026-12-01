@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+
+<!--
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <infrangible_aivisibility>
+            <llms>
+                <enable>1</enable>
+                <full>1</full>
+                <product_limit>100</product_limit>
+            </llms>
+            <markdown>
+                <enable>1</enable>
+            </markdown>
+            <indexnow>
+                <enable>0</enable>
+            </indexnow>
+        </infrangible_aivisibility>
+    </default>
+</config>

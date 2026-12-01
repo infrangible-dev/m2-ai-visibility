@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+
+<!--
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="catalog_product_save_after">
+        <observer name="infrangible_aivisibility" instance="Infrangible\AiVisibility\Observer\EntityChange"/>
+    </event>
+    <event name="catalog_product_delete_after">
+        <observer name="infrangible_aivisibility" instance="Infrangible\AiVisibility\Observer\EntityChange"/>
+    </event>
+    <event name="catalog_category_save_after">
+        <observer name="infrangible_aivisibility" instance="Infrangible\AiVisibility\Observer\EntityChange"/>
+    </event>
+    <event name="catalog_category_delete_after">
+        <observer name="infrangible_aivisibility" instance="Infrangible\AiVisibility\Observer\EntityChange"/>
+    </event>
+    <event name="cms_page_save_after">
+        <observer name="infrangible_aivisibility" instance="Infrangible\AiVisibility\Observer\EntityChange"/>
+    </event>
+    <event name="cms_page_delete_after">
+        <observer name="infrangible_aivisibility" instance="Infrangible\AiVisibility\Observer\EntityChange"/>
+    </event>
+</config>

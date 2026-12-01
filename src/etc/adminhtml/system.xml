@@ -1,0 +1,95 @@
+<?xml version="1.0"?>
+
+<!--
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="infrangible_aivisibility" sortOrder="75" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
+            <tab>infrangible</tab>
+            <class>separator-top</class>
+            <label>AI Visibility</label>
+            <resource>Infrangible_AiVisibility::config_infrangible_aivisibility</resource>
+            <group id="llms" sortOrder="10" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>llms.txt</label>
+                <comment>A summary of the shop with links to its categories, products and CMS pages at /llms.txt, written for AI assistants (see llmstxt.org).</comment>
+                <field id="enable" type="select" sortOrder="10" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable</label>
+                    <source_model>Magento\Config\Model\Config\Source\Enabledisable</source_model>
+                </field>
+                <field id="full" type="select" sortOrder="20" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>llms-full.txt</label>
+                    <comment>The same pages with their content at /llms-full.txt.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Enabledisable</source_model>
+                    <depends>
+                        <field id="enable">1</field>
+                    </depends>
+                </field>
+                <field id="description" type="textarea" sortOrder="30" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Description</label>
+                    <comment>What the shop offers, in one or two sentences. Empty for the default meta description.</comment>
+                    <depends>
+                        <field id="enable">1</field>
+                    </depends>
+                </field>
+                <field id="product_limit" type="text" sortOrder="40" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Number of Products</label>
+                    <comment>The newest products in llms.txt and in the Markdown versions of categories. 0 for none.</comment>
+                    <validate>validate-digits</validate>
+                    <depends>
+                        <field id="enable">1</field>
+                    </depends>
+                </field>
+            </group>
+            <group id="crawlers" sortOrder="20" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>AI Crawlers</label>
+                <comment>Rules in robots.txt. Not Set: the crawlers follow the rules for all user agents.</comment>
+                <field id="training" type="select" sortOrder="10" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Training of AI Models</label>
+                    <comment>GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent</comment>
+                    <source_model>Infrangible\AiVisibility\Model\Config\Source\CrawlerRule</source_model>
+                </field>
+                <field id="search" type="select" sortOrder="20" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>AI Search</label>
+                    <comment>OAI-SearchBot, Claude-SearchBot, PerplexityBot: index pages to answer questions in ChatGPT, Claude and Perplexity.</comment>
+                    <source_model>Infrangible\AiVisibility\Model\Config\Source\CrawlerRule</source_model>
+                </field>
+                <field id="user" type="select" sortOrder="30" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>User Requests</label>
+                    <comment>ChatGPT-User, Claude-User, Perplexity-User: read a page because a user asked about it.</comment>
+                    <source_model>Infrangible\AiVisibility\Model\Config\Source\CrawlerRule</source_model>
+                </field>
+                <field id="custom" type="textarea" sortOrder="40" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Further Rules</label>
+                    <comment>Lines added to robots.txt as they are, for example for further crawlers.</comment>
+                </field>
+            </group>
+            <group id="markdown" sortOrder="30" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Markdown Pages</label>
+                <comment>Products, categories and CMS pages as Markdown at their URL with ".md", for example /joust-duffle-bag.html.md, linked from the HTML pages.</comment>
+                <field id="enable" type="select" sortOrder="10" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable</label>
+                    <source_model>Magento\Config\Model\Config\Source\Enabledisable</source_model>
+                </field>
+            </group>
+            <group id="indexnow" sortOrder="40" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>IndexNow</label>
+                <comment>Sends changed products, categories and CMS pages to IndexNow every 10 minutes, which shares them with Bing (and so Copilot and ChatGPT search), Yandex, Seznam and Naver.</comment>
+                <field id="enable" type="select" sortOrder="10" translate="label" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable</label>
+                    <source_model>Magento\Config\Model\Config\Source\Enabledisable</source_model>
+                </field>
+                <field id="key" type="text" sortOrder="20" translate="label comment" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Key</label>
+                    <comment>Generated when saved empty. The shop shows it at /[key].txt, where IndexNow checks it.</comment>
+                    <backend_model>Infrangible\AiVisibility\Model\Config\Backend\IndexNowKey</backend_model>
+                    <depends>
+                        <field id="enable">1</field>
+                    </depends>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>
