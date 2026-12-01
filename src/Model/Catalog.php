@@ -46,6 +46,7 @@ class Catalog
      * @param PageCollectionFactory $pageCollectionFactory
      * @param PageHelper $pageHelper
      * @param Visibility $visibility
+     * @param ProductDescription $productDescription
      */
     public function __construct(
         protected Config $config,
@@ -57,7 +58,8 @@ class Catalog
         protected ProductCollectionFactory $productCollectionFactory,
         protected PageCollectionFactory $pageCollectionFactory,
         protected PageHelper $pageHelper,
-        protected Visibility $visibility
+        protected Visibility $visibility,
+        protected ProductDescription $productDescription
     ) {
     }
 
@@ -78,7 +80,7 @@ class Catalog
         $collection = $this->categoryCollectionFactory->create();
 
         $collection->setStoreId($storeId);
-        $collection->addAttributeToSelect(['name', 'description', 'meta_description']);
+        $collection->addAttributeToSelect(['name', 'description', 'meta_description', 'landing_page', 'display_mode']);
         $collection->addIsActiveFilter();
         $collection->addAttributeToFilter('include_in_menu', ['eq' => 1]);
         $collection->addFieldToFilter('path', ['like' => sprintf('%d/%d/%%', Category::TREE_ROOT_ID, $rootCategoryId)]);
@@ -144,22 +146,33 @@ class Catalog
     /**
      * Returns the menu categories of the store as Markdown list, subcategories indented.
      *
+     * The summary is the meta description, else the description, else the text of the list of summaries.
+     *
      * @param list<Category> $categories
+     * @param array $summaries summaries by category ID, for example the content of the CMS blocks
+     *
+     * @phpstan-param array<int, string> $summaries
      *
      * @return list<string>
      */
-    public function getCategoryLinks(array $categories): array
+    public function getCategoryLinks(array $categories, array $summaries = []): array
     {
         $lines = [];
 
         foreach ($categories as $category) {
             $indent = str_repeat('  ', max(0, $this->variables->intValue($category->getLevel()) - 2));
 
-            $lines[] = $indent . $this->formatLink(
-                $category->getName(),
-                $category->getUrl(),
-                $category->getData('meta_description') ?: $category->getData('description')
-            );
+            $description = $category->getData('meta_description');
+
+            if ($this->text->summarize($description) === '') {
+                $description = $category->getData('description');
+            }
+
+            if ($this->text->summarize($description) === '') {
+                $description = $summaries[ $this->variables->intValue($category->getId()) ] ?? '';
+            }
+
+            $lines[] = $indent . $this->formatLink($category->getName(), $category->getUrl(), $description);
         }
 
         return $lines;
@@ -172,10 +185,11 @@ class Catalog
      *
      * @param int $storeId
      * @param Category|null $category
+     * @param bool $allAttributes whether to load all attributes, for example for the content of the products
      *
      * @return list<Product>
      */
-    public function getProducts(int $storeId, ?Category $category = null): array
+    public function getProducts(int $storeId, ?Category $category = null, bool $allAttributes = false): array
     {
         $limit = $this->config->getProductLimit($storeId);
 
@@ -187,7 +201,9 @@ class Catalog
 
         $collection->setStoreId($storeId);
         $collection->addStoreFilter($storeId);
-        $collection->addAttributeToSelect(['name', 'short_description', 'meta_description', 'description']);
+        $collection->addAttributeToSelect(
+            $allAttributes ? '*' : ['name', 'short_description', 'meta_description', 'description']
+        );
         $collection->addAttributeToFilter('status', ['eq' => Status::STATUS_ENABLED]);
         $collection->setVisibility($this->visibility->getVisibleInSiteIds());
 
@@ -228,7 +244,8 @@ class Catalog
     /**
      * Returns the entry of the product in a Markdown link list.
      *
-     * The summary is its meta description, else its short description, else its description.
+     * The summary is its meta description, else its short description, else its description, else the description of
+     * the event "infrangible_aivisibility_product_description".
      *
      * @param Product $product
      *
@@ -244,11 +261,15 @@ class Catalog
             }
         }
 
+        if ($this->text->summarize($description) === '') {
+            $description = $this->productDescription->get($product);
+        }
+
         return $this->formatLink($product->getName(), $product->getProductUrl(), $description);
     }
 
     /**
-     * Returns the active CMS pages of the store, without the page for missing pages.
+     * Returns the active CMS pages of the store, without the pages for missing pages and for blocked cookies.
      *
      * @param int $storeId
      *
@@ -256,7 +277,10 @@ class Catalog
      */
     public function getPages(int $storeId): array
     {
-        $noRoute = $this->scopeConfig->getValue('web/default/cms_no_route', ScopeInterface::SCOPE_STORE, $storeId);
+        $technicalPages = [
+            $this->getPageIdentifier('web/default/cms_no_route', $storeId),
+            $this->getPageIdentifier('web/default/cms_no_cookies', $storeId)
+        ];
 
         $collection = $this->pageCollectionFactory->create();
 
@@ -267,7 +291,7 @@ class Catalog
         $pages = [];
 
         foreach ($collection as $page) {
-            if ($page instanceof Page && $page->getIdentifier() !== $noRoute) {
+            if ($page instanceof Page && ! in_array($page->getIdentifier(), $technicalPages, true)) {
                 $pages[] = $page;
             }
         }
@@ -276,7 +300,22 @@ class Catalog
     }
 
     /**
-     * Returns the URL of the CMS page in the current store.
+     * Returns the identifier of the CMS page of a setting, for example of the home page.
+     *
+     * @param string $path
+     * @param int|string|null $storeId
+     *
+     * @return string the identifier without the ID that Magento adds in the settings ("home|2")
+     */
+    private function getPageIdentifier(string $path, int|string|null $storeId): string
+    {
+        $value = $this->scopeConfig->getValue($path, ScopeInterface::SCOPE_STORE, $storeId);
+
+        return is_scalar($value) ? explode('|', trim((string)$value))[ 0 ] : '';
+    }
+
+    /**
+     * Returns the URL of the CMS page in the current store, the base URL of the store for the home page.
      *
      * @param Page $page
      *
@@ -284,6 +323,14 @@ class Catalog
      */
     public function getPageUrl(Page $page): string
     {
+        if ($page->getIdentifier() === $this->getPageIdentifier('web/default/cms_home_page', null)) {
+            try {
+                return $this->getStore()->getBaseUrl();
+            } catch (NoSuchEntityException) {
+                return '';
+            }
+        }
+
         $pageUrl = $this->pageHelper->getPageUrl($this->variables->stringValue($page->getId()));
 
         return $this->variables->stringValueOrDefault($pageUrl);

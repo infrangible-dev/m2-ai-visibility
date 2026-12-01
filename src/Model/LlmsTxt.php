@@ -12,8 +12,8 @@ namespace Infrangible\AiVisibility\Model;
 
 use FeWeDev\Base\Variables;
 use Infrangible\AiVisibility\Model\Markdown\CmsPage;
-use Infrangible\AiVisibility\Model\Markdown\Converter;
-use Magento\Catalog\Helper\Output;
+use Infrangible\AiVisibility\Model\Markdown\CategoryPage;
+use Infrangible\AiVisibility\Model\Markdown\ProductPage;
 use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\Product;
 use Magento\Cms\Model\Page;
@@ -39,25 +39,25 @@ class LlmsTxt
      * @param Config $config
      * @param Catalog $catalog
      * @param Text $text
-     * @param Converter $converter
      * @param CmsPage $cmsPage
-     * @param Output $outputHelper
      * @param Variables $variables
      * @param StoreManagerInterface $storeManager
      * @param ScopeConfigInterface $scopeConfig
      * @param CacheInterface $cache
+     * @param CategoryPage $categoryPage
+     * @param ProductPage $productPage
      */
     public function __construct(
         protected Config $config,
         protected Catalog $catalog,
         protected Text $text,
-        protected Converter $converter,
         protected CmsPage $cmsPage,
-        protected Output $outputHelper,
         protected Variables $variables,
         protected StoreManagerInterface $storeManager,
         protected ScopeConfigInterface $scopeConfig,
-        protected CacheInterface $cache
+        protected CacheInterface $cache,
+        protected CategoryPage $categoryPage,
+        protected ProductPage $productPage
     ) {
     }
 
@@ -124,17 +124,20 @@ class LlmsTxt
         $blocks[] = $introduction;
 
         $categories = $this->catalog->getMenuCategories($storeId);
-        $products = $this->catalog->getProducts($storeId);
+        $products = $this->catalog->getProducts($storeId, null, $full);
         $pages = $this->catalog->getPages($storeId);
 
         if ($full) {
-            $blocks[] = $this->buildFullSection(__('Categories')->render(), $this->getCategorySections($categories));
+            $blocks[] = $this->buildFullSection(
+                __('Categories')->render(),
+                $this->getCategorySections($categories, $storeId)
+            );
             $blocks[] = $this->buildFullSection(__('Products')->render(), $this->getProductSections($products));
             $blocks[] = $this->buildFullSection(__('Pages')->render(), $this->getPageSections($pages));
         } else {
             $blocks[] = $this->buildLinkSection(
                 __('Categories')->render(),
-                $this->catalog->getCategoryLinks($categories)
+                $this->catalog->getCategoryLinks($categories, $this->getCategorySummaries($categories, $storeId))
             );
             $blocks[] = $this->buildLinkSection(
                 __('Products')->render(),
@@ -190,39 +193,52 @@ class LlmsTxt
     }
 
     /**
-     * Returns the subsections of the categories with their descriptions.
+     * Returns the CMS blocks of the categories as summaries for the link list.
+     *
+     * Used for categories without meta description and description.
      *
      * @param list<Category> $categories
+     * @param int $storeId
+     *
+     * @return array<int, string> the HTML of the blocks by category ID
+     */
+    private function getCategorySummaries(array $categories, int $storeId): array
+    {
+        $summaries = [];
+
+        foreach ($categories as $category) {
+            $summaries[ $this->variables->intValue($category->getId()) ] =
+                $this->categoryPage->getLandingPageHtml($category, $storeId);
+        }
+
+        return $summaries;
+    }
+
+    /**
+     * Returns the subsections of the categories with their descriptions and CMS blocks.
+     *
+     * @param list<Category> $categories
+     * @param int $storeId
      *
      * @return list<string>
      */
-    private function getCategorySections(array $categories): array
+    private function getCategorySections(array $categories, int $storeId): array
     {
         $sections = [];
 
         foreach ($categories as $category) {
-            $html = $category->getData('description');
-            $content = '';
-
-            if (is_string($html) && trim($html) !== '') {
-                try {
-                    $processed = $this->outputHelper->categoryAttribute($category, $html, 'description');
-                } catch (LocalizedException) {
-                    // the content without processed directives
-                    $processed = $html;
-                }
-
-                $content = $this->converter->convert($processed);
-            }
-
-            $sections[] = $this->buildSubsection($category->getName(), $category->getUrl(), $content);
+            $sections[] = $this->buildSubsection(
+                $category->getName(),
+                $category->getUrl(),
+                $this->categoryPage->renderContent($category, $storeId)
+            );
         }
 
         return $sections;
     }
 
     /**
-     * Returns the subsections of the products with their descriptions.
+     * Returns the subsections of the products with their facts, attributes, image and description.
      *
      * @param list<Product> $products
      *
@@ -233,26 +249,11 @@ class LlmsTxt
         $sections = [];
 
         foreach ($products as $product) {
-            $html = $product->getData('description');
-
-            if (! is_string($html) || trim($html) === '') {
-                $html = $product->getData('short_description');
-            }
-
-            $content = '';
-
-            if (is_string($html) && trim($html) !== '') {
-                try {
-                    $processed = $this->outputHelper->productAttribute($product, $html, 'description');
-                } catch (LocalizedException) {
-                    // the content without processed directives
-                    $processed = $html;
-                }
-
-                $content = $this->converter->convert($processed);
-            }
-
-            $sections[] = $this->buildSubsection($product->getName(), $product->getProductUrl(), $content);
+            $sections[] = $this->buildSubsection(
+                $product->getName(),
+                $product->getProductUrl(),
+                $this->productPage->renderContent($product)
+            );
         }
 
         return $sections;

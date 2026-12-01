@@ -52,4 +52,15 @@ class ConfigTest extends ConfigTestCase
         $this->assertTrue($config->isIndexNowEnabled(2));
         $this->assertSame('abcdef12', $config->getIndexNowKey(2));
     }
+
+    /**
+     * The additional attributes of the Markdown versions are a list of codes without empty entries.
+     */
+    public function testReadsTheAdditionalAttributes(): void
+    {
+        $config = $this->createConfig(['markdown/attributes' => 'technique, support,,width'], [2 => []]);
+
+        $this->assertSame(['technique', 'support', 'width'], $config->getProductAttributes(1));
+        $this->assertSame([], $this->createConfig([])->getProductAttributes(1));
+    }
 }

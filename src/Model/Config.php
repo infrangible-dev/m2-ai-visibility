@@ -129,6 +129,22 @@ class Config
     }
 
     /**
+     * Returns the codes of the additional product attributes of the Markdown versions of products.
+     *
+     * The Markdown versions show them in addition to the attributes shown on the product page.
+     *
+     * @param int|string|null $storeId
+     *
+     * @return list<string>
+     */
+    public function getProductAttributes(int|string|null $storeId = null): array
+    {
+        $attributeCodes = explode(',', $this->getValue('markdown/attributes', $storeId));
+
+        return array_values(array_filter(array_map('trim', $attributeCodes)));
+    }
+
+    /**
      * Checks whether changed pages are sent to IndexNow.
      *
      * @param int|string|null $storeId

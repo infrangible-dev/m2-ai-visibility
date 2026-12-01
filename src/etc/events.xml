@@ -24,4 +24,10 @@
     <event name="cms_page_delete_after">
         <observer name="infrangible_aivisibility" instance="Infrangible\AiVisibility\Observer\EntityChange"/>
     </event>
+    <event name="cms_block_save_after">
+        <observer name="infrangible_aivisibility" instance="Infrangible\AiVisibility\Observer\CmsBlockChange"/>
+    </event>
+    <event name="cms_block_delete_after">
+        <observer name="infrangible_aivisibility" instance="Infrangible\AiVisibility\Observer\CmsBlockChange"/>
+    </event>
 </config>

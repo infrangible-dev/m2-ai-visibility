@@ -197,9 +197,6 @@ class View implements HttpGetActionInterface
             return [null, null];
         }
 
-        return [
-            $this->cmsPage->render($page),
-            $this->catalog->getStore($storeId)->getBaseUrl() . $page->getIdentifier()
-        ];
+        return [$this->cmsPage->render($page), $this->catalog->getPageUrl($page)];
     }
 }

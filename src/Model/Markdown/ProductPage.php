@@ -11,6 +11,8 @@ declare(strict_types=1);
 namespace Infrangible\AiVisibility\Model\Markdown;
 
 use FeWeDev\Base\Variables;
+use Infrangible\AiVisibility\Model\Config;
+use Infrangible\AiVisibility\Model\ProductDescription;
 use Infrangible\AiVisibility\Model\Text;
 use Magento\Catalog\Helper\Output;
 use Magento\Catalog\Model\Product;
@@ -23,7 +25,8 @@ use Magento\Framework\Phrase;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 
 /**
- * The Markdown version of a product page: name, facts, attributes shown on the product page, image and description.
+ * The Markdown version of a product page: name, facts, attributes shown on the product page and the additional
+ * attributes of the settings, image and description.
  */
 class ProductPage
 {
@@ -34,6 +37,8 @@ class ProductPage
      * @param MediaConfig $mediaConfig
      * @param PriceCurrencyInterface $priceCurrency
      * @param Variables $variables
+     * @param Config $config
+     * @param ProductDescription $productDescription
      */
     public function __construct(
         protected Converter $converter,
@@ -41,7 +46,9 @@ class ProductPage
         protected Output $outputHelper,
         protected MediaConfig $mediaConfig,
         protected PriceCurrencyInterface $priceCurrency,
-        protected Variables $variables
+        protected Variables $variables,
+        protected Config $config,
+        protected ProductDescription $productDescription
     ) {
     }
 
@@ -54,8 +61,23 @@ class ProductPage
      */
     public function render(Product $product): string
     {
+        return '# ' . $this->text->summarize($product->getName(), 0) . "\n\n" . $this->renderContent($product) . "\n";
+    }
+
+    /**
+     * Returns the content of the product page as Markdown, without heading: facts, attributes, image and description.
+     *
+     * Products without short description and description get the description of the event
+     * "infrangible_aivisibility_product_description".
+     *
+     * @param Product $product a product loaded with all attributes in the store
+     *
+     * @return string
+     */
+    public function renderContent(Product $product): string
+    {
         $name = $this->text->summarize($product->getName(), 0);
-        $blocks = ['# ' . $name];
+        $blocks = [];
 
         $facts = [
             '- ' . __('SKU') . ': ' . $this->variables->stringValueOrDefault($product->getSku()),
@@ -87,7 +109,15 @@ class ProductPage
             $blocks[] = '## ' . __('Description') . "\n\n" . $description;
         }
 
-        return implode("\n\n", $blocks) . "\n";
+        if ($shortDescription === '' && $description === '') {
+            $generatedDescription = $this->productDescription->get($product);
+
+            if ($generatedDescription !== '') {
+                $blocks[] = $generatedDescription;
+            }
+        }
+
+        return implode("\n\n", $blocks);
     }
 
     /**
@@ -121,7 +151,10 @@ class ProductPage
     }
 
     /**
-     * Returns the values of the attributes that the product page shows ("Visible on Catalog Pages on Storefront").
+     * Returns the values of the attributes of the product.
+     *
+     * The attributes that the product page shows ("Visible on Catalog Pages on Storefront") and the additional
+     * attributes of the settings.
      *
      * @param Product $product
      *
@@ -130,9 +163,11 @@ class ProductPage
     private function getAttributeValues(Product $product): array
     {
         $values = [];
+        $additionalAttributeCodes = $this->config->getProductAttributes($product->getStoreId());
 
         foreach ($product->getAttributes() as $attribute) {
-            if (! $attribute instanceof Attribute || ! $attribute->getIsVisibleOnFront()) {
+            if (! $attribute instanceof Attribute || ! ($attribute->getIsVisibleOnFront() ||
+                    in_array($attribute->getAttributeCode(), $additionalAttributeCodes, true))) {
                 continue;
             }
 

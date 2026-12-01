@@ -12,12 +12,13 @@ as quote, then link lists with a short description per entry:
 
 - **Categories**: the active categories of the menu, main categories with their subcategories.
 - **Products**: the newest enabled and visible products, up to the configured number (100 by default).
-- **Pages**: the active CMS pages, without the page for missing pages.
+- **Pages**: the active CMS pages, without the pages for missing pages and for blocked cookies. The home page links to
+  the base URL of the store.
 
-`/llms-full.txt` contains the same pages with their content as Markdown (descriptions of categories and products,
-content of CMS pages with widgets and directives processed). Both files are kept in Magento's cache and rebuilt when
-a product, category or CMS page is saved or deleted or the settings of the module are saved, at the latest after a
-day.
+`/llms-full.txt` contains the same pages with their content as Markdown (descriptions and CMS blocks of categories,
+the content of the Markdown versions of products, content of CMS pages with widgets and directives processed). Both
+files are kept in Magento's cache and rebuilt when a product, category, CMS page or CMS block is saved or deleted or
+the settings of the module are saved, at the latest after a day.
 
 ## Markdown pages
 
@@ -25,14 +26,34 @@ Products, categories and CMS pages are available as Markdown at their URL with `
 `/joust-duffle-bag.html.md`:
 
 - **Products**: name, SKU, price (from the lowest price for composite products), availability, the attributes shown on
-  the product page, image, short description and description.
-- **Categories**: name, description and the newest products of the category with links.
+  the product page and the additional attributes of the settings, image, short description and description.
+- **Categories**: name, description, the content of the CMS block of the category (display modes with block) and the
+  newest products of the category with links (not for "Static block only").
 - **CMS pages**: heading and content.
 
 The HTML pages link to their Markdown version with `<link rel="alternate" type="text/markdown">`. The Markdown
 versions send a canonical link (`Link` header) to the HTML page, so search engines index the HTML page. Only pages with
 a URL rewrite of the store have a Markdown version; disabled or invisible products, inactive categories and pages, and
 pages of other stores give a 404.
+
+Magento's VCL for Varnish removes the `Link` header of all responses. The module changes the VCL that Magento generates
+(`bin/magento varnish:vcl:generate` and the export in the admin) so that it keeps the header of Markdown responses;
+generate the VCL again and load it into Varnish after installing the module. A VCL written by hand needs the same
+change:
+
+```vcl
+if (resp.http.Content-Type !~ "^text/markdown") {
+    unset resp.http.Link;
+}
+```
+
+## Product descriptions
+
+Products without meta description, short description and description get their description in `llms.txt`,
+`llms-full.txt` and their Markdown version from other modules: the module dispatches the event
+`infrangible_aivisibility_product_description` with the product (`product`) and a transport object (`transport`)
+whose `description` an observer sets. [Infrangible Catalog SEO](https://www.infrangible.dev/modules/catalog-seo)
+answers with the text of its template "Product Meta Description".
 
 ## AI crawlers in robots.txt
 
@@ -63,7 +84,7 @@ Stores > Configuration > Infrangible Solutions > AI Visibility:
 - **llms.txt**: Enable, llms-full.txt, Description (empty for the default meta description), Number of Products. On by
   default.
 - **AI Crawlers**: Training of AI Models, AI Search, User Requests, Further Rules. Not set by default.
-- **Markdown Pages**: Enable. On by default.
+- **Markdown Pages**: Enable, Additional Attributes. On by default.
 - **IndexNow**: Enable, Key. Off by default.
 
 ## Requirements

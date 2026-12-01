@@ -10,14 +10,18 @@ declare(strict_types=1);
 
 namespace Infrangible\AiVisibility\Model\Markdown;
 
+use Exception;
 use Infrangible\AiVisibility\Model\Catalog;
 use Infrangible\AiVisibility\Model\Text;
 use Magento\Catalog\Helper\Output;
 use Magento\Catalog\Model\Category;
+use Magento\Cms\Api\BlockRepositoryInterface;
+use Magento\Cms\Model\Template\FilterProvider;
 use Magento\Framework\Exception\LocalizedException;
 
 /**
- * The Markdown version of a category page: name, description and the products of the category with link and summary.
+ * The Markdown version of a category page: name, description, the CMS block of the category and the products of the
+ * category with link and summary.
  */
 class CategoryPage
 {
@@ -26,17 +30,23 @@ class CategoryPage
      * @param Text $text
      * @param Output $outputHelper
      * @param Catalog $catalog
+     * @param BlockRepositoryInterface $blockRepository
+     * @param FilterProvider $filterProvider
      */
     public function __construct(
         protected Converter $converter,
         protected Text $text,
         protected Output $outputHelper,
-        protected Catalog $catalog
+        protected Catalog $catalog,
+        protected BlockRepositoryInterface $blockRepository,
+        protected FilterProvider $filterProvider
     ) {
     }
 
     /**
      * Returns the category page as Markdown.
+     *
+     * Categories that only show their CMS block (display mode "Static block only") have no product list.
      *
      * @param Category $category
      * @param int $storeId
@@ -46,6 +56,37 @@ class CategoryPage
     public function render(Category $category, int $storeId): string
     {
         $blocks = ['# ' . $this->text->summarize($category->getName(), 0)];
+
+        $content = $this->renderContent($category, $storeId);
+
+        if ($content !== '') {
+            $blocks[] = $content;
+        }
+
+        if ($category->getData('display_mode') !== Category::DM_PAGE) {
+            $products = $this->catalog->getProductLinks($storeId, $category);
+
+            if (count($products) > 0) {
+                $blocks[] = '## ' . __('Products') . "\n\n" . implode("\n", $products);
+            }
+        }
+
+        return implode("\n\n", $blocks) . "\n";
+    }
+
+    /**
+     * Returns the content of the category as Markdown, without heading and products.
+     *
+     * The description and the CMS block of display modes with block.
+     *
+     * @param Category $category
+     * @param int $storeId
+     *
+     * @return string
+     */
+    public function renderContent(Category $category, int $storeId): string
+    {
+        $blocks = [];
 
         $html = $category->getData('description');
 
@@ -57,19 +98,56 @@ class CategoryPage
                 $processed = $html;
             }
 
-            $description = $this->converter->convert($processed);
-
-            if ($description !== '') {
-                $blocks[] = $description;
-            }
+            $blocks[] = $this->converter->convert($processed);
         }
 
-        $products = $this->catalog->getProductLinks($storeId, $category);
+        $landingPage = $this->getLandingPageHtml($category, $storeId);
 
-        if (count($products) > 0) {
-            $blocks[] = '## ' . __('Products') . "\n\n" . implode("\n", $products);
+        if ($landingPage !== '') {
+            $blocks[] = $this->converter->convert($landingPage);
         }
 
-        return implode("\n\n", $blocks) . "\n";
+        return implode("\n\n", array_filter($blocks));
+    }
+
+    /**
+     * Returns the CMS block of the category as HTML, with widgets and directives processed.
+     *
+     * @param Category $category
+     * @param int $storeId
+     *
+     * @return string an empty text if the display mode shows no block or the block is missing or inactive
+     */
+    public function getLandingPageHtml(Category $category, int $storeId): string
+    {
+        $blockId = $category->getData('landing_page');
+        $blockId = is_numeric($blockId) ? (int)$blockId : 0;
+
+        if ($blockId === 0 || ! in_array(
+            $category->getData('display_mode'),
+            [Category::DM_PAGE, Category::DM_MIXED],
+            true
+        )) {
+            return '';
+        }
+
+        try {
+            $block = $this->blockRepository->getById($blockId);
+        } catch (LocalizedException) {
+            return '';
+        }
+
+        $html = $block->getContent();
+
+        if (! $block->isActive() || ! is_string($html) || trim($html) === '') {
+            return '';
+        }
+
+        try {
+            return $this->filterProvider->getBlockFilter()->setStoreId($storeId)->filter($html);
+        } catch (Exception) {
+            // the content without processed directives
+            return $html;
+        }
     }
 }
