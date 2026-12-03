@@ -23,6 +23,15 @@ class Queue
     /** The table of the queue. */
     public const TABLE = 'infrangible_aivisibility_indexnow';
 
+    /** Products. */
+    public const ENTITY_PRODUCT = 'product';
+
+    /** Categories. */
+    public const ENTITY_CATEGORY = 'category';
+
+    /** CMS pages. */
+    public const ENTITY_CMS_PAGE = 'cms-page';
+
     /** Not sent yet. */
     public const STATUS_PENDING = 'pending';
 
@@ -128,6 +137,28 @@ class Queue
                 'sent_at' => gmdate('Y-m-d H:i:s')
             ],
             ['entry_id IN (?)' => $entryIds]
+        );
+    }
+
+    /**
+     * Queues the entries again: they are sent with the next run of the cron job.
+     *
+     * @param list<int> $entryIds
+     *
+     * @return int the number of entries that were not pending
+     */
+    public function requeue(array $entryIds): int
+    {
+        if (count($entryIds) === 0) {
+            return 0;
+        }
+
+        $connection = $this->resourceConnection->getConnection();
+
+        return $connection->update(
+            $this->resourceConnection->getTableName(self::TABLE),
+            ['status' => self::STATUS_PENDING, 'message' => null, 'sent_at' => null],
+            ['entry_id IN (?)' => $entryIds, 'status <> ?' => self::STATUS_PENDING]
         );
     }
 

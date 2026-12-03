@@ -16,6 +16,11 @@
                         </resource>
                     </resource>
                 </resource>
+                <resource id="Infrangible_Foundation::menu">
+                    <resource id="Infrangible_AiVisibility::infrangible_aivisibility" title="AI Visibility" translate="title" sortOrder="75">
+                        <resource id="Infrangible_AiVisibility::indexnow_queue" title="IndexNow Queue" translate="title" sortOrder="10"/>
+                    </resource>
+                </resource>
             </resource>
         </resources>
     </acl>

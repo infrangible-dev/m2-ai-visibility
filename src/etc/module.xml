@@ -8,6 +8,7 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
     <module name="Infrangible_AiVisibility">
         <sequence>
+            <module name="Infrangible_BackendWidget"/>
             <module name="Infrangible_Foundation"/>
             <module name="Magento_Catalog"/>
             <module name="Magento_Cms"/>

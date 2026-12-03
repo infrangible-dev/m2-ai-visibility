@@ -28,12 +28,12 @@ class EntityChange implements ObserverInterface
 {
     /** The entity types of the URL rewrites and the data keys of the entity by event. */
     private const EVENTS = [
-        'catalog_product_save_after'    => ['product', 'product'],
-        'catalog_product_delete_after'  => ['product', 'product'],
-        'catalog_category_save_after'   => ['category', 'category'],
-        'catalog_category_delete_after' => ['category', 'category'],
-        'cms_page_save_after'           => ['cms-page', 'object'],
-        'cms_page_delete_after'         => ['cms-page', 'object']
+        'catalog_product_save_after'    => [Queue::ENTITY_PRODUCT, 'product'],
+        'catalog_product_delete_after'  => [Queue::ENTITY_PRODUCT, 'product'],
+        'catalog_category_save_after'   => [Queue::ENTITY_CATEGORY, 'category'],
+        'catalog_category_delete_after' => [Queue::ENTITY_CATEGORY, 'category'],
+        'cms_page_save_after'           => [Queue::ENTITY_CMS_PAGE, 'object'],
+        'cms_page_delete_after'         => [Queue::ENTITY_CMS_PAGE, 'object']
     ];
 
     /**

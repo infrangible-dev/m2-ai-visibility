@@ -77,6 +77,11 @@ URL of the page without category path. The key is generated when the setting is 
 `/<key>.txt`, where IndexNow checks it. The result of each entry (sent, failed with the answer of IndexNow, or skipped
 without URL) is kept for 30 days; each request is also written to the system log.
 
+Infrangible > AI Visibility > IndexNow Queue lists the entries with their page (linked to its edit page), status,
+answer of IndexNow and times; deleted pages show "(deleted)". The mass action "Send Again" queues sent, failed or
+skipped entries again for the next run of the cron job, "Delete" removes entries, for example pending entries that
+should not be sent. The page needs the permission Infrangible > AI Visibility > IndexNow Queue.
+
 ## Configuration
 
 Stores > Configuration > Infrangible Solutions > AI Visibility:

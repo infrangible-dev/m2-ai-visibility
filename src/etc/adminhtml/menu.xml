@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+
+<!--
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="Infrangible_AiVisibility::infrangible_aivisibility" title="AI Visibility" translate="title" module="Infrangible_AiVisibility" sortOrder="75" resource="Infrangible_AiVisibility::infrangible_aivisibility" parent="Infrangible_Foundation::menu"/>
+        <add id="Infrangible_AiVisibility::indexnow_queue" title="IndexNow Queue" translate="title" module="Infrangible_AiVisibility" sortOrder="10" resource="Infrangible_AiVisibility::indexnow_queue" action="infrangible_aivisibility/indexnow_entry/index" parent="Infrangible_AiVisibility::infrangible_aivisibility"/>
+    </menu>
+</config>

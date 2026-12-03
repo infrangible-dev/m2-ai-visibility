@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+
+- Infrangible > AI Visibility > IndexNow Queue: the entries of the IndexNow queue with page, status, answer of
+  IndexNow and times, with the mass actions "Send Again" and "Delete" and its own permission.
+
+### Changed
+
+- Requires `infrangible/m2-backend-widget` and `magento/module-backend`.
+
 ## 1.1.0
 
 ### Added
